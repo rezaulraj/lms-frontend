@@ -18,7 +18,7 @@ const EnrollCourse = () => {
       try {
         setLoading(true);
         const response = await axiosInstance.get(
-          `/transaction/getTransactionByUserId?idUsers=${userid}`
+          `/transaction/getTransactionByUserId?idUser=${userid}`
         );
         const responseData = response.data
           .filter((transaction) => transaction.idCourses !== 66)

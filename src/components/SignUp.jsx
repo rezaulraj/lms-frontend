@@ -5,11 +5,10 @@ import { RotatingLines } from "react-loader-spinner";
 import { Link } from "react-router-dom";
 import { useTheme } from "./ThemeContext";
 import { useGoogleLogin } from "@react-oauth/google";
-import { ImGooglePlus } from "react-icons/im";
 import { BiSolidError } from "react-icons/bi";
 import { IoMdClose } from "react-icons/io";
-
 import axios from "axios";
+
 const SignUp = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [passShow, setPassShow] = useState(false);
@@ -18,7 +17,7 @@ const SignUp = () => {
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [OTP, setOTP] = useState("");
-  const [selectedRoles, setSelectedRoles] = useState("user");
+  const [selectedRoles, setSelectedRoles] = useState("student"); // Changed from "user" to "student"
   const [isLoading, setIsLoading] = useState(false);
   const toastId = React.useRef(null);
   const { theme } = useTheme();
@@ -34,26 +33,15 @@ const SignUp = () => {
     baseURL: import.meta.env.VITE_BASE_URL,
   });
 
-  //  OTP Send Function
+  // OTP Send Function
   const handleOtp = async (event) => {
     event.preventDefault();
 
     if (!email) {
-      if (!toast.isActive(toastId.current)) {
-        // toastId.current = toast.error("Email is required", {
-        //   position: "top-center",
-        // });
-      }
       setEmailError("Email is required");
       return;
     } else if (!/^\S+@\S+\.\S+$/.test(email)) {
-      if (!toast.isActive(toastId.current)) {
-        // toastId.current = toast.error("Invalid email format", {
-        //   position: "top-center",
-        // });
-        setError("Invalid email format");
-      }
-
+      setError("Invalid email format");
       return;
     }
     setIsLoading(true);
@@ -74,11 +62,8 @@ const SignUp = () => {
         toastId.current = toast("Successfully Sent Otp In Your Email.");
       }
 
-      // Reaching here means the request succeeded (axios throws on non-2xx),
-      // so always advance to the next step of the form.
       setIsFormOpen(true);
 
-      // toast(response.data);
       console.log(response.data);
       console.log("Data saved successfully");
     } catch (error) {
@@ -93,15 +78,12 @@ const SignUp = () => {
     }
   };
 
-  // Registation form Funcation
-
-  // Handle Click From Submition
+  // Registration form Function
   const handleFromSubmit = async (event) => {
     event.preventDefault();
     const newErrors = {};
 
     if (!userName) {
-      // newErrors.userName = "Username is required";
       setNameError("Name is required");
       return;
     }
@@ -115,17 +97,14 @@ const SignUp = () => {
     }
 
     if (!OTP) {
-      // newErrors.OTP = "OTP is required";
       setOtpError("OTP is required");
       return;
     }
 
     if (!password) {
-      // newErrors.password = "Password is required";
       setPasswordError("Password is required");
       return;
     } else if (password.length < 6) {
-      // newErrors.password = "Password must be at least 6 characters long";
       setPasswordError("Password must be at least 6 characters long");
       return;
     }
@@ -145,7 +124,7 @@ const SignUp = () => {
       });
       return;
     }
-    // Input Validation End
+
     setIsLoading(true);
 
     try {
@@ -156,7 +135,7 @@ const SignUp = () => {
           email: email,
           OTP: OTP,
           password: password,
-          roles: [selectedRoles],
+          roles: [selectedRoles], // This will send ["student"] instead of ["user"]
           sign_up_by: "node_jwt",
         },
         {
@@ -183,6 +162,7 @@ const SignUp = () => {
       }
     }
   };
+
   const login = useGoogleLogin({
     onSuccess: (codeResponse) => setUser(codeResponse),
     onError: (error) => console.log("Login Failed:", error),
@@ -214,6 +194,7 @@ const SignUp = () => {
                 email: profileResponse.data.email,
                 password: profileResponse.data.id,
                 sign_up_by: "google",
+                roles: ["student"], // ✅ Add role for Google signup
               },
               {
                 headers: {
@@ -230,7 +211,7 @@ const SignUp = () => {
               }
             }
 
-            console.log(signupResponse.data); //here you can access it
+            console.log(signupResponse.data);
           } catch (err) {
             console.error("Error saving data:", err);
             toast.error("An error occurred during registration");
@@ -256,14 +237,14 @@ const SignUp = () => {
       <div
         className={`${
           theme === "light" ? "" : "bg-slate-800 "
-        } h-[100vh] mt-10  flex items-center relative justify-center`}
+        } h-[100vh] mt-10 flex items-center relative justify-center`}
       >
         {error && (
-          <div className=" absolute top-10 bg-red-100 rounded-md border border-red-300 flex items-center gap-5 px-5 py-3">
+          <div className="absolute top-10 bg-red-100 rounded-md border border-red-300 flex items-center gap-5 px-5 py-3">
             <div className="flex items-center gap-1">
               <BiSolidError color="red" size={20} />
               {error}
-            </div>{" "}
+            </div>
             <IoMdClose
               size={20}
               color="red"
@@ -272,16 +253,17 @@ const SignUp = () => {
             />
           </div>
         )}
+
         {!isFormOpen && (
-          <div className="shadow-lmsShadow w-[22rem] gap-7  m-2 p-2 py-5 flex flex-col items-center rounded-md">
+          <div className="shadow-lmsShadow w-[22rem] gap-7 m-2 p-2 py-5 flex flex-col items-center rounded-md">
             <span className="text-center flex flex-col items-center">
               <img src="/Images/forget_password.PNG" alt="" className="w-20" />
               <h2
-                className={` ${
+                className={`${
                   theme === "light"
                     ? "text-lmsfontend-forth_color bg-slate-50"
                     : "text-white "
-                } text-xl font-bold `}
+                } text-xl font-bold`}
               >
                 Sign Up?
               </h2>
@@ -292,15 +274,16 @@ const SignUp = () => {
                     : "text-white "
                 }`}
               >
-                Enter eamil address associated{" "}
+                Enter email address associated{" "}
                 <span className="block">with your account.</span>
               </p>
             </span>
+
             <div className="flex flex-col items-center justify-center gap-4 relative">
               <span
                 className={`flex items-center shadow-second_shadow rounded-md bg-white ${
                   EmailError ? "border px-1 border-red-700" : "px-1"
-                } `}
+                }`}
               >
                 <img src="/Images/email.PNG" alt="" className="w-10 px-1" />
                 <div className="inputDiv">
@@ -314,7 +297,6 @@ const SignUp = () => {
                     required
                   />
                   <span>Email</span>
-
                   <BiSolidError
                     color="red"
                     size={25}
@@ -327,7 +309,8 @@ const SignUp = () => {
               <div className="absolute top-[56px] left-0 text-[red] text-sm">
                 {EmailError ? EmailError : ""}
               </div>
-              <span className=" relative mt-1">
+
+              <span className="relative mt-1">
                 <div
                   className="bg-black flex items-center rounded shadow-second_shadow"
                   onClick={handleOtp}
@@ -342,8 +325,9 @@ const SignUp = () => {
                   </button>
                 </div>
               </span>
+
               <div
-                className={` ${
+                className={`${
                   theme === "light" ? "text-black" : "text-white"
                 } login flex items-center gap-2`}
               >
@@ -351,9 +335,10 @@ const SignUp = () => {
                 Or
                 <hr className="bg-black w-32 h-[1px]" />
               </div>
+
               <div className="flex gap-4">
                 <button
-                  className=" bg-[#eceef0] shadow-second_shadow flex items-center gap-2 rounded-md jus px-6 py-2 font-semibold text-black "
+                  className="bg-[#eceef0] shadow-second_shadow flex items-center gap-2 rounded-md jus px-6 py-2 font-semibold text-black"
                   onClick={login}
                 >
                   <img
@@ -361,11 +346,11 @@ const SignUp = () => {
                     className="w-5"
                     alt=""
                   />
-                  <p> Google</p>
+                  <p>Google</p>
                 </button>
 
                 <button
-                  className=" bg-[#3b5998] shadow-second_shadow flex items-center gap-2 rounded-md jus px-5 py-2 font-semibold text-white "
+                  className="bg-[#3b5998] shadow-second_shadow flex items-center gap-2 rounded-md jus px-5 py-2 font-semibold text-white"
                   htmlFor="google"
                 >
                   <img
@@ -373,7 +358,7 @@ const SignUp = () => {
                     className="w-6"
                     alt=""
                   />
-                  <p> Facebook</p>
+                  <p>Facebook</p>
                 </button>
               </div>
 
@@ -385,8 +370,9 @@ const SignUp = () => {
             </div>
           </div>
         )}
+
         {isFormOpen && (
-          <div className="shadow-lmsShadow px-5 md:px-8  py-4 flex flex-col items-center gap-2  rounded-lg">
+          <div className="shadow-lmsShadow px-5 md:px-8 py-4 flex flex-col items-center gap-2 rounded-lg">
             <span className="text-center flex flex-col items-center">
               {theme === "light" ? (
                 <img src="/Images/sign_up.PNG" alt="" className="w-20" />
@@ -400,17 +386,18 @@ const SignUp = () => {
               <h2
                 className={`${
                   theme === "light" ? "text-black" : "text-white"
-                }  text-xl font-semibold`}
+                } text-xl font-semibold`}
               >
                 SIGN UP
               </h2>
             </span>
+
             <div className="flex flex-col items-center justify-center gap-3 h-[20rem]">
               <div className="relative mb-2">
                 <span
                   className={`flex items-center shadow-second_shadow rounded-md bg-white ${
                     Otperror ? "border px-1 border-red-700" : "px-1"
-                  } `}
+                  }`}
                 >
                   <img src="/Images/name.PNG" alt="" className="w-10 px-1" />
                   <div className="inputDiv">
@@ -437,11 +424,12 @@ const SignUp = () => {
                   {Otperror ? Otperror : ""}
                 </div>
               </div>
+
               <div className="relative mb-2">
                 <span
                   className={`flex items-center shadow-second_shadow rounded-md bg-white ${
                     NameError ? "border px-1 border-red-700" : "px-1"
-                  } `}
+                  }`}
                 >
                   <img src="/Images/name.PNG" alt="" className="w-10 px-1" />
                   <div className="inputDiv">
@@ -468,11 +456,12 @@ const SignUp = () => {
                   {NameError ? NameError : ""}
                 </div>
               </div>
+
               <div className="relative mb-2">
                 <span
                   className={`flex items-center shadow-second_shadow rounded-md bg-white ${
                     PasswordError ? "border px-1 border-red-700" : "px-1"
-                  } `}
+                  }`}
                 >
                   <img
                     src="/Images/password.PNG"
@@ -503,10 +492,11 @@ const SignUp = () => {
                   {PasswordError ? PasswordError : ""}
                 </div>
               </div>
+
               <span
                 className={`flex items-center shadow-second_shadow rounded-md bg-white ${
                   PhoneError ? "border px-1 border-red-700" : "px-1"
-                } `}
+                }`}
               >
                 <img src="/Images/phone_icon.PNG" alt="" className="w-9 px-1" />
                 <div className="inputDiv">
@@ -520,6 +510,7 @@ const SignUp = () => {
                 </div>
               </span>
             </div>
+
             <span className="ml-10 relative">
               <div
                 className="bg-black flex items-center shadow-second_shadow rounded"
@@ -533,12 +524,11 @@ const SignUp = () => {
                 <button className="bg-yellow-300 p-1">Submit</button>
               </div>
             </span>
+
             <span
               className={`${
-                theme === "light"
-                  ? "text-lmsfontend-forth_color "
-                  : "text-white "
-              } text-center `}
+                theme === "light" ? "text-lmsfontend-forth_color" : "text-white"
+              } text-center`}
             >
               Already have an Account?
               <Link
@@ -548,6 +538,7 @@ const SignUp = () => {
                 Sign In
               </Link>
             </span>
+
             {isLoading && (
               <div className="loader-container">
                 <RotatingLines color="#333" height={50} width={50} />

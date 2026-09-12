@@ -34,43 +34,109 @@ const imageStyle = {
   maxHeight: "100%",
   objectFit: "cover",
 };
+
 const HomePage = () => {
-  const [visible, setVisible] = useState(false);
   const { theme } = useTheme();
   const [feedBackData, setFeedBack] = useState([]);
   const containerRef = useRef(null);
   const [visibleButton, setvisibleButton] = useState(false);
   const [course, setCourse] = useState([]);
-  const [loading, setLoading] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [imageError, setImageError] = useState({});
 
-  const handleReview = () => {
-    setVisible(true);
+  // Function to get Google Drive direct image URL
+  const getGoogleDriveImageUrl = (url) => {
+    if (!url) return null;
+
+    // If it's a Google Drive link
+    if (
+      url.includes("drive.google.com") ||
+      url.includes("googleusercontent.com")
+    ) {
+      // Extract the file ID from various formats
+      let fileId = null;
+
+      // Format: https://drive.google.com/thumbnail?id=FILE_ID
+      let match = url.match(/[?&]id=([^&]+)/);
+      if (match && match[1]) {
+        fileId = match[1];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      // Format: https://lh3.googleusercontent.com/d/FILE_ID=s220?authuser=0
+      match = url.match(/\/d\/([^/?]+)/);
+      if (match && match[1]) {
+        fileId = match[1].split("?")[0];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      // Format: https://drive.google.com/file/d/FILE_ID/view
+      match = url.match(/\/file\/d\/([^/]+)/);
+      if (match && match[1]) {
+        fileId = match[1];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      return null;
+    }
+
+    return url;
   };
+
+  // Handle image error
+  const handleImageError = (courseId) => {
+    setImageError((prev) => ({ ...prev, [courseId]: true }));
+  };
+
+  // Get image source with fallback
+  const getImageSrc = (course) => {
+    if (imageError[course.idCourse]) {
+      return "/placeholder.png";
+    }
+
+    const imageUrl = course.Image?.imageUrl;
+    if (!imageUrl) {
+      return "/placeholder.png";
+    }
+
+    const directUrl = getGoogleDriveImageUrl(imageUrl);
+    return directUrl || "/placeholder.png";
+  };
+
   const fetchReveiw = async () => {
     try {
       const response = await axiosInstance.get("api/get_room/");
-
       setFeedBack(response.data);
     } catch (error) {
       console.error("Error fetching data:", error);
     }
   };
+
   const fetchCourse = async () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get("/courses/getAll");
+      console.log("API Response:", response.data); // Debug log
+
+      // Filter courses - using proper field name from your API
       const withoutExamCourses = response.data.filter(
-        (course) => course.CourseCategory?.courseCategories === "withoutexam"
+        (course) =>
+          course.CourseCategory?.courseCategory === "paid" ||
+          course.CourseCategory?.courseCategory === "free",
       );
-      setCourse(withoutExamCourses);
-      // setCourse(response.data);
-      setInterval(() => {
-        setLoading(false);
-      }, 2000);
+
+      // If no courses found with those categories, show all courses
+      const coursesToShow =
+        withoutExamCourses.length > 0 ? withoutExamCourses : response.data;
+
+      setCourse(coursesToShow);
+      setLoading(false);
     } catch (error) {
       console.error("Error fetching courses:", error);
+      setLoading(false);
     }
   };
+
   useEffect(() => {
     fetchReveiw();
     fetchCourse();
@@ -118,13 +184,15 @@ const HomePage = () => {
 
   const filter = (item) => {
     const result = feedBackData.filter(
-      (data) => data.idCourses === item.idCourses
+      (data) => data.idCourses === item.idCourses,
     );
     const ratingCounts = countRatings(result);
     return calculateAverageRating(ratingCounts);
   };
 
-  console.log("coruse data", course);
+  console.log("Course data:", course);
+  console.log("Course data length:", course.length);
+
   return (
     <div className="py-20 container m-auto">
       <section
@@ -142,15 +210,15 @@ const HomePage = () => {
         </div>
         <div className="col-span-5 flex flex-col justify-center items-center">
           <h1 className="text_theme text-5xl sm:w-[400px] items-center font-bold sm:mb-3">
-            Improve Your Online Learning Expreience Better Instantly
+            Improve Your Online Learning Experience Better Instantly
           </h1>
           <p
             className={`${
               theme === "light" ? "text-black" : "text-white"
             }  text-xl mt-6 text-left sm:ml-20`}
           >
-            We Have 7+ Online Courses more then 1000+ Online Registered
-            Students. Find your desiered course from them.
+            We Have 7+ Online Courses more than 1000+ Online Registered
+            Students. Find your desired course from them.
           </p>
 
           <div className="mt-8 sm:ml-[-100px]">
@@ -181,7 +249,7 @@ const HomePage = () => {
                   theme === "light" ? "text-black" : "text-white"
                 } text-md text-left`}
               >
-                1000+ Student Already truested us.
+                1000+ Student Already trusted us.
               </p>
               <Link
                 to={"/course"}
@@ -198,59 +266,67 @@ const HomePage = () => {
         <span className="text-[40px] text_theme font-bold flex justify-center items-center mt-8 divide-y divide-yellow-300 ">
           Our <span className="ml-3 text-coching-text_color"> Courses</span>
         </span>
-        <div className=" w-full !grid grid-cols-2 md:!grid-cols-3 lg:!grid-cols-4 gap-2 md:!gap-3 py-3 mt-5 justify-center">
-          {loading
-            ? Array.from({ length: 8 }, (_, index) => (
-                <LoadingCard key={index} />
-              ))
-            : course.slice(0, 8).map((d, index) => {
-                const { average, count } = filter(d);
-                return (
-                  <Link key={index} to={`/course-details/${d.course_name}`}>
-                    <div className=" relative flex w-full flex-col gap-0 rounded-lg items-start shadow-md bg-trace-color overflow-hidden h-[330px] md:h-[315px] !border footer-border-color hover:!outline-1 hover:shadow">
-                      <div className="h-40 w-full flex justify-center items-center">
-                        <img
-                          src={d.Image?.image_url}
-                          alt={d.course_name}
-                          className="h-40 rounded-t-md w-full"
-                        />
-                      </div>
-
-                      <div className="flex flex-col items-start justify-center gap-1 mt-2 px-2">
-                        <p className=" font-semibold ">{d.course_name}</p>
-                        {count > 0 && (
-                          <div className="flex items-center md:gap-2">
-                            <span className="font-semibold">{average}</span>
-                            <span>
-                              <RatingStars rating={average} />
-                            </span>
-                            <span className="">({count})</span>
-                          </div>
-                        )}
-                        <p className="text-left font-semibold">{d.price} BDT</p>
-                      </div>
-                      <div className="flex items-center justify-center w-full absolute bottom-2 px-2">
-                        <button
-                          className={` ${
-                            theme === "light"
-                              ? "bg-gray-200 hover:bg-gray-300"
-                              : "border text-white border-gray-800 hover:bg-gray-800 "
-                          } uppercase font-semibold text-sm  text-black w-full py-2 rounded-md `}
-                        >
-                          See The Details
-                        </button>
-                      </div>
+        <div className="w-full !grid grid-cols-2 md:!grid-cols-3 lg:!grid-cols-4 gap-2 md:!gap-3 py-3 mt-5 justify-center">
+          {loading ? (
+            Array.from({ length: 8 }, (_, index) => <LoadingCard key={index} />)
+          ) : course.length > 0 ? (
+            course.slice(0, 8).map((d, index) => {
+              const { average, count } = filter(d);
+              return (
+                <Link key={index} to={`/course-details/${d.courseName}`}>
+                  <div className="relative flex w-full flex-col gap-0 rounded-lg items-start shadow-md bg-trace-color overflow-hidden h-[330px] md:h-[315px] !border footer-border-color hover:!outline-1 hover:shadow">
+                    <div className="h-40 w-full flex justify-center items-center bg-gray-100">
+                      <img
+                        src={getImageSrc(d)}
+                        alt={d.courseName}
+                        className="h-40 rounded-t-md w-full object-cover"
+                        onError={() => handleImageError(d.idCourse)}
+                        loading="lazy"
+                      />
                     </div>
-                  </Link>
-                );
-              })}
+
+                    <div className="flex flex-col items-start justify-center gap-1 mt-2 px-2">
+                      <p className="font-semibold line-clamp-2">
+                        {d.courseName}
+                      </p>
+                      {count > 0 && (
+                        <div className="flex items-center md:gap-2">
+                          <span className="font-semibold">{average}</span>
+                          <span>
+                            <RatingStars rating={average} />
+                          </span>
+                          <span className="">({count})</span>
+                        </div>
+                      )}
+                      <p className="text-left font-semibold">{d.price} BDT</p>
+                    </div>
+                    <div className="flex items-center justify-center w-full absolute bottom-2 px-2">
+                      <button
+                        className={` ${
+                          theme === "light"
+                            ? "bg-gray-200 hover:bg-gray-300"
+                            : "border text-white border-gray-800 hover:bg-gray-800 "
+                        } uppercase font-semibold text-sm text-black w-full py-2 rounded-md`}
+                      >
+                        See The Details
+                      </button>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })
+          ) : (
+            <div className="col-span-4 text-center py-10">
+              <p className="text-gray-500">No courses available.</p>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-center items-center mt-3">
           <div className="w-1/2 md:w-1/4">
             <Link
               to={"/course"}
-              className={`btn  uppercase font-medium ${
+              className={`btn uppercase font-medium ${
                 theme === "light"
                   ? "bg-gray-200"
                   : " border border-gray-800 text-white"
@@ -287,7 +363,6 @@ const HomePage = () => {
         <span className="text-[40px] text_theme font-bold flex justify-center items-center mt-8 divide-y divide-yellow-300 ">
           Vocab <span className="ml-3 text-coching-text_color"> Corners</span>
         </span>
-        {/*  */}
         <div className="w-full">
           <div className="grid grid-cols-1 md:grid-cols-12 items-center bg-lmsfontend-secondary_color p-8 rounded-3xl">
             <div className="md:col-span-3 space-y-6">
@@ -309,36 +384,34 @@ const HomePage = () => {
             </div>
           </div>
         </div>
-        {/* <VocabCard /> */}
       </section>
 
       {/* Vocab Corners End */}
 
-      {/* Founder Corners  */}
+      {/* Founder Corners */}
       <section
-        className={`wrapper border-t  ${
+        className={`wrapper border-t ${
           theme === "light" ? "border-gray-100" : "border-gray-700"
-        }    !bg-primary1 mt-10`}
+        } !bg-primary1 mt-10`}
       >
-        <div className=" space-y-14">
+        <div className="space-y-14">
           <h1
             className={`${
-              theme === "light" ? "text-black " : "text-white"
+              theme === "light" ? "text-black" : "text-white"
             } text-center text-4xl font-semibold`}
           >
             A few words about the founder
           </h1>
           <div className="flex flex-col gap-y-10 lg:flex-row">
-            <div className="relative w-full text-center ">
+            <div className="relative w-full text-center">
               <div className="nextjs-image rounded-1 !shadow-1 relative z-10 mx-auto h-[300px] w-[200px] origin-bottom-right -rotate-6 transform !border-4 lg:h-[360px] lg:w-[280px]">
                 <span className="style_course_instructor">
                   <span className="style_course_first_span">
                     <img src={img1} alt="" className="img_instructor" />
                   </span>
-
                   <img
                     alt="Sumit Saha - Instructor"
-                    src={`./admin.jpg`} // Remove the "&amp;" and replace it with "&"
+                    src={`./admin.jpg`}
                     decoding="async"
                     data-nimg="intrinsic"
                     className="instructor_second"
@@ -358,10 +431,7 @@ const HomePage = () => {
               </div>
               <div className="rounded-1 absolute right-[25%] md:-top-[-20px] -bottom-3 z-0 mx-auto h-[300px] w-[200px] border-4 border-white !bg-[#8E6AC8] lg:h-[350px] lg:w-[280px]"></div>
             </div>
-            <div
-              className="w-full self-center p-6 lg:border-l-2 lg:border-yellow-400
-            "
-            >
+            <div className="w-full self-center p-6 lg:border-l-2 lg:border-yellow-400">
               <p className="text-normal font-medium text-gray-500 dark:text-slate-400">
                 Shampod Bhowmick is a technology entrepreneur. In 2008, he
                 founded Merinasoft, the Software Company in Bangladesh, while
@@ -372,7 +442,7 @@ const HomePage = () => {
                 YouTube channel and public Facebook group have attracted more
                 than a million people who are learning programming for free.
               </p>
-              <p className="text-normal font-medium mt-2 text-gray-500	 dark:text-slate-400">
+              <p className="text-normal font-medium mt-2 text-gray-500 dark:text-slate-400">
                 He is also a full-stack web developer and software architect
                 with over 3 years of experience in web development and software
                 professions.
@@ -404,10 +474,9 @@ const HomePage = () => {
                     <img
                       src={"./Logomark.png"}
                       alt=""
-                      className="img_instructor "
+                      className="img_instructor"
                     />
                   </span>
-
                   <img src={"./Logomark.png"} alt="" />
                 </span>
               </div>
@@ -424,222 +493,8 @@ const HomePage = () => {
             প্রশ্ন এবং উত্তর
           </span>
         </span>
-        {/* <div className="grid sm:grid-cols-12 mt-10">
-          <div className="col-span-5 items-center">
-            <img
-              src={"/Images/feedback.png"}
-              className="w-full h-full object-cover"
-              alt=""
-            />
-          </div>
-          <div className="col-span-5 mt-10 flex flex-col justify-center">
-            <h2
-              className={`${
-                theme === "light" ? "text-black" : "text-violet-100"
-              } text-3xl  font-bold sm:mb-3`}
-            >
-              Our Students Are
-              <span className="text-coching-text_color"> Our Strength </span>See
-              What They Say About Us.
-            </h2>
-            <p
-              className={`${
-                theme === "light" ? "text-black" : "text-violet-100"
-              }`}
-            >
-              Learners have always expressed their love for Trace Accademy.
-            </p>
-          </div>
-        </div> */}
         <Faqs />
       </section>
-
-      {/* <section className="wrapper bg-1 gradient-primary border-general scroll-mt-16">
-        <div className=" space-y-14">
-          <div className="mantine-Container-root px relative md:px-8 lg:px-16 mantine-akkprt">
-            <div
-              className={` ${
-                visible
-                  ? "mantine-SimpleGrid-root "
-                  : "mantine-SimpleGrid-root h-[700px] overflow-y-hidden  "
-              } `}
-              ref={containerRef}
-            >
-              <div className=" mantine-c577qn gap-2">
-                {feedBackData.map((data, index) => (
-                  <div
-                    className={`mantine-Paper-root  border-general border dark:bg-slate-800/[0.6] ${
-                      theme === "light"
-                        ? "text-black bg-white "
-                        : "text-violet-100 "
-                    }  mantine-1jdao0l`}
-                    key={index}
-                  >
-                    <div className="mantine-Group-root mantine-6y1794">
-                      <span
-                        style={{
-                          boxSizing: "border-box",
-                          display: "inline-block",
-                          overflow: "hidden",
-                          width: "initial",
-                          height: "initial",
-                          background: "none",
-                          opacity: 1,
-                          border: 0,
-                          margin: 0,
-                          padding: 0,
-                          position: "relative",
-                          maxWidth: "10%",
-                        }}
-                      >
-                        <span
-                          style={{
-                            boxSizing: "border-box",
-                            display: "block",
-                            width: "initial",
-                            height: "initial",
-                            background: "none",
-                            opacity: 1,
-                            border: 0,
-                            margin: 0,
-                            padding: 0,
-                            maxWidth: "100%",
-                          }}
-                        >
-                          <img
-                            style={{
-                              display: "block",
-                              maxWidth: "100%",
-                              width: "initial",
-                              height: "initial",
-                              background: "none",
-                              opacity: 1,
-                              border: 0,
-                              margin: 0,
-                              padding: 0,
-                            }}
-                            alt=""
-                            aria-hidden="true"
-                            src={img1}
-                          />
-                        </span>
-                        <img
-                          alt="Masud Pervez"
-                          src={`${Review1}?w=50&q=75`}
-                          decoding="async"
-                          data-nimg="intrinsic"
-                          className="mantine-gnzaph mantine-Group-child rounded-full"
-                          style={{
-                            position: "absolute",
-                            top: 0,
-                            left: 0,
-                            bottom: 0,
-                            right: 0,
-                            boxSizing: "border-box",
-                            padding: 0,
-                            border: "none",
-                            margin: "auto",
-                            display: "block",
-                            width: 0,
-                            height: 0,
-                            minWidth: "100%",
-                            maxWidth: "100%",
-                            minHeight: "100%",
-                            maxHeight: "100%",
-                          }}
-                        />
-                        <noscript>
-                          <img
-                            alt="Masud Pervez"
-                            src="/_next/image?url=%2F_next%2Fstatic%2Fmedia%2F23.5bbb3c7c.jpg&amp;w=96&amp;q=75"
-                            decoding="async"
-                            data-nimg="intrinsic"
-                            style={{
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              bottom: 0,
-                              right: 0,
-                              boxSizing: "border-box",
-                              padding: 0,
-                              border: "none",
-                              margin: "auto",
-                              display: "block",
-                              width: 0,
-                              height: 0,
-                              minWidth: "100%",
-                              maxWidth: "100%",
-                              minHeight: "100%",
-                              maxHeight: "100%",
-                            }}
-                            className="mantine-gnzaph mantine-Group-child rounded-full"
-                            loading="lazy"
-                          />
-                        </noscript>
-                      </span>
-                      <div className="mantine-gnzaph mantine-Group-child space-y-1">
-                        <div className="mantine-Text-root mantine-1jcp2pl">
-                          {data.Student?.name}
-                        </div>
-                        <div className="flex space-x-0.5">
-                          {Array.from({ length: data.rating }, (_, index) => (
-                            <svg
-                              key={index}
-                              stroke="currentColor"
-                              fill="currentColor"
-                              strokeWidth="0"
-                              viewBox="0 0 1024 1024"
-                              color="orange"
-                              style={{ color: "orange" }}
-                              height="14"
-                              width="14"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path d="M908.1 353.1l-253.9-36.9L540.7 86.1c-3.1-6.3-8.2-11.4-14.5-14.5-15.8-7.8-35-1.3-42.9 14.5L369.8 316.2l-253.9 36.9c-7 1-13.4 4.3-18.3 9.3a32.05 32.05 0 0 0 .6 45.3l183.7 179.1-43.4 252.9a31.95 31.95 0 0 0 46.4 33.7L512 754l227.1 119.4c6.2 3.3 13.4 4.4 20.3 3.2 17.4-3 29.1-19.5 26.1-36.9l-43.4-252.9 183.7-179.1c5-4.9 8.3-11.3 9.3-18.3 2.7-17.5-9.5-33.7-27-36.3z"></path>
-                            </svg>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mantine-TypographyStylesProvider-root mantine-1ctjcu4">
-                      <div
-                        className={`${
-                          theme === "light" ? "text-black " : "text-violet-100"
-                        } mantine-1ob529b `}
-                      >
-                        {data.feedback}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {!visible && visibleButton && (
-              <div
-                className={`${
-                  theme === "light" ? "from-white " : "from-slate-900 "
-                } absolute inset-x-0 lg:inset-x-16 bottom-0 flex justify-center bg-gradient-to-t from-slate-900 pt-32 pb-8  false `}
-              >
-                <button
-                  className="mantine-Button-filled  bg-secondary2  hover:bg-secondary1  mantine-Button-root mantine-button"
-                  type="button"
-                  onClick={handleReview}
-                >
-                  <div className="mantine-review ">
-                    <span className="mantine-qo1k2 ">
-                      <div className="flex justify-between gap-2">
-                        <span>আরো রিভিউ দেখুন</span>
-                      </div>
-                    </span>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </section> */}
-
-      {/* <DownloadAppBanner /> */}
     </div>
   );
 };

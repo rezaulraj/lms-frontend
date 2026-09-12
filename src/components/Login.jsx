@@ -9,6 +9,8 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { BiSolidError } from "react-icons/bi";
 import { IoMdClose } from "react-icons/io";
 import axios from "axios";
+import { getDeviceId } from "./deviceId";
+
 const Login = () => {
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -16,82 +18,93 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const toastId = React.useRef(null);
-  const [user, setUser] = useState("");
+  const [user, setUser] = useState(null);
   const [EmailError, setEmailError] = useState("");
   const [PasswordError, setPasswordError] = useState("");
   const [Error, setError] = useState("");
   const { login } = useAuth();
-  const axiosInstance = axios.create({
-    baseURL: import.meta.env.VITE_BASE_URL,
-  });
-  // Handle Click From Submition
+
+  const baseURL =
+    import.meta.env.VITE_BASE_URL ||
+    `https://backendoflmstrace.merinasoft.com:${import.meta.env.VITE_BACKEND_PORT}/api`;
+
+  // Handle Click From Submission
   const handleFromSignIn = async (event) => {
     event.preventDefault();
 
-    // Input validation
-    if (!email && !password) {
-      setPasswordError("Password is required");
-      setEmailError("Email is required");
-      return;
-    }
-    if (!email) {
-      setEmailError("Email is required");
-      return;
-    }
-
-    if (!password) {
-      setPasswordError("Password is required");
-
-      return;
-    }
-
-    setIsLoading(true);
     try {
-      const response = await axiosInstance.post(
-        "/auth/signin_fromNodeJWT",
-        {
+      const deviceId = await getDeviceId();
+      console.log("Device ID:", deviceId);
+
+      // Input validation
+      if (!email && !password) {
+        setPasswordError("Password is required");
+        setEmailError("Email is required");
+        return;
+      }
+      if (!email) {
+        setEmailError("Email is required");
+        return;
+      }
+      if (!password) {
+        setPasswordError("Password is required");
+        return;
+      }
+
+      setIsLoading(true);
+
+      const response = await fetch(`${baseURL}/auth/signin_fromNodeJWT`, {
+        method: "POST",
+        headers: {
+          "Content-type": "application/json",
+          "X-Device-ID": deviceId,
+        },
+        body: JSON.stringify({
           email: email,
           password: password,
-          sign_up_by: "node_jwt",
-          // roles: [selectedOption],
-        },
-        {
-          headers: {
-            "Content-type": "application/json",
-          },
-        },
-      );
+        }),
+      });
 
-      const text = response.data;
-
+      const text = await response.json();
       console.log("text", text);
-      login(text.accessToken);
-      toast("Successed");
-      setIsLoading(false);
-      localStorage.setItem("userid", text.id);
-      localStorage.setItem("email", email);
-      localStorage.setItem("username", text.username);
-      navigate("/user/my-courses", {
-        state: {
+
+      if (response.status === 200) {
+        // Pass both token and user data to login
+        login(text.accessToken, {
           id: text.id,
           username: text.username,
           email: text.email,
-          roles: text.roles,
-          accessToken: text.accessToken,
-        },
-      });
+          roles: text.roles || ["student"],
+        });
 
-      console.log(text); //here you can access it
+        toast.success("Login successful!");
+        setIsLoading(false);
+        localStorage.setItem("userid", text.idUser);
+        localStorage.setItem("email", email);
+        localStorage.setItem("username", text.username);
+        navigate("/user/my-courses", {
+          state: {
+            id: text.id,
+            username: text.username,
+            email: text.email,
+            roles: text.roles || ["student"],
+            accessToken: text.accessToken,
+          },
+        });
+      } else {
+        setError(text.message || "Incorrect username or password.");
+        setIsLoading(false);
+      }
     } catch (error) {
       console.error("Error saving data:" + error);
       setIsLoading(false);
-      setError("Incorrect username or password.");
+      setError(error.message || "Incorrect username or password.");
       if (!toast.isActive(toastId.current)) {
-        toastId.current = toast("Error sending data: " + error);
-        setIsLoading(false);
+        toastId.current = toast.error("Error sending data: " + error.message);
       }
     }
   };
+
   const gogglelogin = useGoogleLogin({
     onSuccess: (codeResponse) => setUser(codeResponse),
     onError: (error) => console.log("Login Failed:", error),
@@ -102,6 +115,8 @@ const Login = () => {
       if (user && user.access_token) {
         try {
           setIsLoading(true);
+          const deviceId = await getDeviceId();
+
           const res = await axios.get(
             `https://www.googleapis.com/oauth2/v1/userinfo?access_token=${user.access_token}`,
             {
@@ -113,56 +128,63 @@ const Login = () => {
           );
 
           try {
-            setIsLoading(true);
-
-            const signinResponse = await axiosInstance.post(
-              "/auth/signin_fromGoogle",
-              {
-                // username: res.data.name,
+            const response = await fetch(`${baseURL}/auth/signin_fromGoogle`, {
+              method: "POST",
+              headers: {
+                "Content-type": "application/json",
+                "X-Device-ID": deviceId, // ✅ Device ID in headers
+              },
+              body: JSON.stringify({
                 email: res.data.email,
                 password: res.data.id,
                 sign_up_by: "google",
-              },
-              {
-                headers: {
-                  "Content-type": "application/json",
-                },
-              },
-            );
+                deviceId: deviceId, // ✅ Device ID in body
+                roles: ["student"],
+              }),
+            });
 
-            const text = signinResponse.data;
+            const text = await response.json();
             console.log("google api res", text);
             setIsLoading(false);
 
-            if (!toast.isActive(toastId.current)) {
-              login(text.accessToken);
-              localStorage.setItem("email", res.data.email);
-              localStorage.setItem("username", res.data.name);
-              localStorage.setItem("userid", text.id);
-              console.log("first text", text);
-              // localStorage.setItem("admin","admin");
-              navigate("/user/my-courses");
-            }
+            if (response.status === 200) {
+              if (!toast.isActive(toastId.current)) {
+                login(text.accessToken, {
+                  id: text.id,
+                  username: res.data.name,
+                  email: res.data.email,
+                  roles: text.roles || ["student"],
+                });
 
-            console.log(text); //here you can access it
-          } catch (err) {
-            console.error("Error saving data:", err);
-            toast.error("An error occurred during registration");
-            if (!toast.isActive(toastId.current)) {
-              setError(err.response?.data?.message || "Something went wrong");
+                localStorage.setItem("email", res.data.email);
+                localStorage.setItem("username", res.data.name);
+                localStorage.setItem("userid", text.id);
+                console.log("first text", text);
+                toast.success("Google login successful!");
+                navigate("/user/my-courses");
+              }
+            } else {
+              if (!toast.isActive(toastId.current)) {
+                setError(text.message || "Google login failed");
+              }
             }
+            console.log(text);
+          } catch (err) {
+            console.error("Registration error:", err);
+            toast.error("An error occurred during registration");
             setIsLoading(false);
           }
         } catch (err) {
           console.error("Error fetching user profile:", err);
           setIsLoading(false);
+          toast.error("Error fetching user profile");
         }
       }
-      setUser("");
+      setUser(null);
     };
 
     fetchData();
-  }, [user]);
+  }, [user, login, navigate]);
 
   return (
     <div
@@ -170,12 +192,23 @@ const Login = () => {
         theme === "light" ? "" : "bg-slate-800 "
       } h-[100vh] mt-10 flex items-center justify-center `}
     >
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <RotatingLines
+            strokeColor="white"
+            strokeWidth="5"
+            animationDuration="0.75"
+            width="96"
+            visible={true}
+          />
+        </div>
+      )}
       {Error && (
-        <div className=" absolute top-10 mt-10 m bg-red-100 rounded-md border border-red-300 flex items-center gap-5 px-2 py-3">
+        <div className="absolute top-10 mt-10 m bg-red-100 rounded-md border border-red-300 flex items-center gap-5 px-2 py-3">
           <div className="flex items-center gap-1">
             <BiSolidError color="red" size={20} />
             {Error}
-          </div>{" "}
+          </div>
           <IoMdClose
             size={20}
             color="red"
@@ -197,7 +230,7 @@ const Login = () => {
             Login
           </h2>
         </span>
-        <div className="flex flex-col items-center justify-center gap-4 ">
+        <div className="flex flex-col items-center justify-center gap-4">
           <div className="flex flex-col items-center justify-center gap-4 relative">
             <span
               className={`${
@@ -266,13 +299,14 @@ const Login = () => {
               <button
                 className="bg-yellow-300 p-1 font-semibold rounded-r"
                 onClick={handleFromSignIn}
+                disabled={isLoading}
               >
                 Submit
               </button>
             </div>
           </span>
           <span>
-            <p className="text-xl font-normal text-blue-600 mt-1 text-center ">
+            <p className="text-xl font-normal text-blue-600 mt-1 text-center">
               <Link to="/forget-passwod">Forget Password?</Link>
             </p>
             <p
@@ -280,7 +314,7 @@ const Login = () => {
                 theme === "light"
                   ? "text-lmsfontend-forth_color bg-slate-50"
                   : "text-white "
-              }  text-sm font-normal mt-3 `}
+              } text-sm font-normal mt-3`}
             >
               If You have not any account then?
               <Link
@@ -303,28 +337,30 @@ const Login = () => {
           </div>
           <div className="flex gap-4">
             <button
-              className=" bg-[#eceef0] shadow-second_shadow flex items-center gap-2 rounded-md jus px-6 py-2 font-semibold text-black "
+              className="bg-[#eceef0] shadow-second_shadow flex items-center gap-2 rounded-md jus px-6 py-2 font-semibold text-black"
               htmlFor="google"
               onClick={gogglelogin}
+              disabled={isLoading}
             >
               <img
                 src="https://cdn-icons-png.flaticon.com/128/300/300221.png"
                 className="w-5"
                 alt=""
               />
-              <p> Google</p>
+              <p>Google</p>
             </button>
 
             <button
-              className=" bg-[#3b5998] shadow-second_shadow flex items-center gap-2 rounded-md jus px-5 py-2 font-semibold text-white "
+              className="bg-[#3b5998] shadow-second_shadow flex items-center gap-2 rounded-md jus px-5 py-2 font-semibold text-white"
               htmlFor="google"
+              disabled={isLoading}
             >
               <img
                 src="https://cdn-icons-png.flaticon.com/128/3670/3670032.png"
                 className="w-6"
                 alt=""
               />
-              <p> Facebook</p>
+              <p>Facebook</p>
             </button>
           </div>
         </div>

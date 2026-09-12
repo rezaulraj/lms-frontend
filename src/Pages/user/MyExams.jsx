@@ -46,7 +46,7 @@ const MyExams = () => {
     try {
       setLoading(true);
       const response = await axiosInstance.get(
-        `/transaction/getTransactionByUserId?idUsers=${useId}`
+        `/transaction/getTransactionByUserId?idUser=${useId}`
       );
       const responseData = response.data;
 

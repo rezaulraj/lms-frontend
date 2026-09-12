@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
-
 import Sidebar from "../../components/Sidebar";
-
 import axiosInstance from "../../components/axiosInstance";
 const Dashboard = () => {
   const [loading, setLoading] = useState(false);
@@ -12,7 +10,7 @@ const Dashboard = () => {
       try {
         setLoading(true);
         const response = await axiosInstance.get(
-          `/transaction/getTransactionByUserId?idUsers=${userid}`
+          `/transaction/getTransactionByUserId?idUser=${userid}`
         );
         const responseData = response.data;
         setCourse(responseData);
@@ -24,8 +22,6 @@ const Dashboard = () => {
 
     fetchEnroleCourse();
   }, []);
-
-  console.log(course);
 
   return (
     <Sidebar>

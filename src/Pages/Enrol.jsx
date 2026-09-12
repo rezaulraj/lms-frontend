@@ -38,13 +38,13 @@ function Enroll() {
   const idCourse = localStorage.getItem("idCourse");
   const coursePrice = localStorage.getItem("cPrice");
   const idExams = localStorage.getItem("idExams");
-  const [payment, setPayment] = useState("Bkash"); // Initialize state to store input value
+  const [payment, setPayment] = useState("Bkash");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const handleChange = (event) => {
-    setPayment(event.target.value); // Update state when input changes
+    setPayment(event.target.value);
   };
 
   const formattedDate = moment().format("YYYY-MM-DD HH:mm:ss");
@@ -58,9 +58,9 @@ function Enroll() {
     }
 
     const saveData = {
-      idUsers: userId,
-      idCourses: idCourse,
-      idExams: idExams,
+      idUser: userId,
+      idCourse: idCourse,
+      idExam: idExam,
       date: formattedDate,
       payment_method: payment,
       amount: coursePrice,
@@ -78,7 +78,7 @@ function Enroll() {
           },
 
           body: JSON.stringify(saveData),
-        }
+        },
       )
         .then((res) => res.json)
         .then((result) => {
@@ -90,7 +90,6 @@ function Enroll() {
     }
   };
 
-  // console.log("payment", value);
   return (
     <>
       <ScrollToTop />

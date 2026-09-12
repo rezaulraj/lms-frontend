@@ -40,7 +40,7 @@ const AddCourse = () => {
       try {
         setLoading(true);
         const response = await axiosInstance.get("/courses/getAll");
-        const courseIds = response.data.map((course) => course.idCourses);
+        const courseIds = response.data.map((course) => course.idCourse);
         setCourseId(courseIds);
         setCourse(response.data);
 
@@ -64,7 +64,7 @@ const AddCourse = () => {
     const fetchEnroleCourse = async () => {
       try {
         const response = await axiosInstance.get(
-          `/transaction/getTransactionByUserId?idUsers=${userId}`
+          `/transaction/getTransactionByUserId?idUser=${userId}`,
         );
         const data = response.data.map((course) => course.Course.idCourses);
 
@@ -152,7 +152,7 @@ const AddCourse = () => {
   }
 
   const filter = (item) => {
-    const result = feedback.filter((data) => data.idCourses === item.idCourses);
+    const result = feedback.filter((data) => data.idCourse === item.idCourse);
     const ratingCounts = countRatings(result);
     return calculateAverageRating(ratingCounts);
   };
@@ -232,18 +232,18 @@ const AddCourse = () => {
                         <div
                           key={d.id}
                           className="relative h-[320px] flex w-full flex-col px-2 py-2 gap-0 rounded-lg items-start bg-trcae-color overflow-hidden  border footer-border-color hover:border-ostad-black-40 hover:outline-1 hover:outline-ostad-black-40 hover:shadow"
-                          onClick={() => handlenextPage(d.course_name)}
+                          onClick={() => handlenextPage(d.courseName)}
                         >
                           <div className="h-40 w-full flex justify-center items-center rounded-t-xl  ">
                             <img
                               src={d.Image?.image_url}
-                              alt={d.course_name}
+                              alt={d.courseName}
                               className="h-40 rounded-md w-full"
                             />
                           </div>
 
                           <div className="flex flex-col items-start justify-center gap-1 mt-2">
-                            <p className=" font-semibold ">{d.course_name}</p>
+                            <p className=" font-semibold ">{d.courseName}</p>
                             {count > 0 && (
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold">{average}</span>
@@ -287,19 +287,19 @@ const AddCourse = () => {
                                 <div
                                   key={d.id}
                                   className="bg-white cursor-pointer h-[320px] sm:w-[301px] w-full   py-2 px-2 text-black  transition-shadow duration-300 relative  flex  flex-col  gap-0 rounded-lg  items-start   overflow-hidden  !border    hover:shadow"
-                                  onClick={() => handlenextPage(d.course_name)}
+                                  onClick={() => handlenextPage(d.courseName)}
                                 >
                                   <div className="h-[50%] w-full flex justify-center items-center rounded-t-xl  ">
                                     <img
                                       src={d.Image?.image_url}
-                                      alt={d.course_name}
+                                      alt={d.courseName}
                                       className="h-full rounded-md w-full"
                                     />
                                   </div>
 
                                   <div className="flex flex-col items-start justify-center gap-1 mt-2">
                                     <p className=" font-semibold sm:text-sm md:text-base">
-                                      {d.course_name}
+                                      {d.courseName}
                                     </p>
                                     {count > 0 && (
                                       <div className="flex items-center gap-2 sm:text-sm md:text-base">

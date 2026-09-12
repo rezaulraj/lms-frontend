@@ -111,14 +111,14 @@ function ExamEnrollment() {
         const response = await axiosInstance.get("/courses/getAll");
         const filter = response.data.find((data) => data.course_name === name);
         console.log("response", filter);
-        localStorage.setItem("idCourse", filter.idCourses);
+        localStorage.setItem("idCourse", filter.idCourse);
         localStorage.setItem("cPrice", filter.price);
         try {
           const response = await axiosInstance.post(
             "/chapters/getVideosByChapters",
             {
               idCourses: filter?.idCourses,
-            }
+            },
           );
           setVideoData(response.data);
         } catch (error) {
@@ -167,7 +167,7 @@ function ExamEnrollment() {
           "/videos/getOtpFromVideoCipher",
           {
             videoId: videoId,
-          }
+          },
         );
         setOtp(response.data.otp);
         setPlaybackInfo(response.data.playbackInfo);
@@ -183,7 +183,7 @@ function ExamEnrollment() {
   useEffect(() => {
     if (Course && feedBackData.length > 0) {
       const filter = feedBackData.filter(
-        (data) => data.idCourses === Course?.idCourses
+        (data) => data.idCourses === Course?.idCourses,
       );
       setFeedBack(filter);
       console.log(filter);
@@ -197,7 +197,7 @@ function ExamEnrollment() {
       try {
         setLoading(true);
         const response = await axiosInstance.get(
-          `/transaction/getTransactionByUserId?idUsers=${userid}`
+          `/transaction/getTransactionByUserId?idUser=${userid}`,
         );
         const responseData = response.data;
         setUserCourse(responseData);
@@ -217,11 +217,11 @@ function ExamEnrollment() {
     const currentExamId = Number(localStorage.getItem("idExams"));
 
     const isUserEnrolled = userCourse?.some(
-      (course) => course?.idCourses === currentCourseId
+      (course) => course?.idCourse === currentCourseId,
     );
 
     const isUserExamEnrolled = userCourse?.some(
-      (course) => course?.idExams === currentExamId
+      (course) => course?.idExam === currentExamId,
     );
 
     console.log("isUserEnrolled", isUserEnrolled);

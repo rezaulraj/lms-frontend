@@ -197,7 +197,7 @@ const Navber = () => {
                 Courses
               </Link>
             </li>
-            <li>
+            {/* <li>
               <Link onClick={() => setIsMenuOpen(false)} to={"/exam-center"}>
                 Exams
               </Link>
@@ -216,7 +216,7 @@ const Navber = () => {
               <Link onClick={() => setIsMenuOpen(false)} to={"/blog"}>
                 Blogs
               </Link>
-            </li>
+            </li> */}
             <li>
               <Link onClick={() => setIsMenuOpen(false)} to={"/contact"}>
                 Contact

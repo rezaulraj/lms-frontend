@@ -309,7 +309,7 @@ const Sidebar = ({ children }) => {
               </Link>
             </li>
 
-            <li>
+            {/* <li>
               <Link
                 to="/user/my-exams"
                 className="flex items-center p-2 text-gray-900 rounded-lg  hover:bg-gray-100  group"
@@ -362,7 +362,7 @@ const Sidebar = ({ children }) => {
 
                 <span className="flex-1 ms-3 whitespace-nowrap">My Books</span>
               </Link>
-            </li>
+            </li> */}
             <li>
               <Link
                 to="/user/add-courses"

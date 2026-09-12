@@ -18,14 +18,74 @@ const Course = () => {
   const [loading, setLoading] = useState(false);
   const [subjectName, setSubjectName] = useState("");
   const [currentPage, setCurrentPage] = useState({});
+  const [imageError, setImageError] = useState({});
   const { theme } = useTheme();
+
+  // Function to get Google Drive direct image URL
+  const getGoogleDriveImageUrl = (url) => {
+    if (!url) return null;
+
+    if (
+      url.includes("drive.google.com") ||
+      url.includes("googleusercontent.com")
+    ) {
+      let fileId = null;
+
+      // Format: https://drive.google.com/thumbnail?id=FILE_ID
+      let match = url.match(/[?&]id=([^&]+)/);
+      if (match && match[1]) {
+        fileId = match[1];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      // Format: https://lh3.googleusercontent.com/d/FILE_ID=s220?authuser=0
+      match = url.match(/\/d\/([^/?]+)/);
+      if (match && match[1]) {
+        fileId = match[1].split("?")[0];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      // Format: https://drive.google.com/file/d/FILE_ID/view
+      match = url.match(/\/file\/d\/([^/]+)/);
+      if (match && match[1]) {
+        fileId = match[1];
+        return `https://drive.google.com/uc?export=view&id=${fileId}`;
+      }
+
+      return null;
+    }
+
+    return url;
+  };
+
+  // Handle image error
+  const handleImageError = (courseId) => {
+    setImageError((prev) => ({ ...prev, [courseId]: true }));
+  };
+
+  // Get image source with fallback
+  const getImageSrc = (course) => {
+    if (imageError[course.idCourse]) {
+      return "https://via.placeholder.com/400x300/f5f5f5/666666?text=Course+Image";
+    }
+
+    const imageUrl = course.Image?.imageUrl;
+    if (!imageUrl) {
+      return "https://via.placeholder.com/400x300/f5f5f5/666666?text=Course+Image";
+    }
+
+    const directUrl = getGoogleDriveImageUrl(imageUrl);
+    return (
+      directUrl ||
+      "https://via.placeholder.com/400x300/f5f5f5/666666?text=Course+Image"
+    );
+  };
 
   useEffect(() => {
     const fetchSubject = async () => {
       try {
         const response = await axiosInstance.get("/subjects/getAll");
         setSubject(response.data);
-        // Initialize currentPage for each subject
         const initialPages = {};
         response.data.forEach((subject) => {
           initialPages[subject.name] = 0;
@@ -40,13 +100,20 @@ const Course = () => {
       setLoading(true);
       try {
         const response = await axiosInstance.get("/courses/getAll");
+        // Fixed: Using correct field name 'courseCategory' instead of 'courseCategories'
         const withoutExamCourses = response.data.filter(
-          (course) => course.CourseCategory?.courseCategories === "withoutexam"
+          (course) =>
+            course.CourseCategory?.courseCategory === "paid" ||
+            course.CourseCategory?.courseCategory === "free",
         );
-        setCourse(withoutExamCourses);
+        // If no courses found with those categories, show all courses
+        setCourse(
+          withoutExamCourses.length > 0 ? withoutExamCourses : response.data,
+        );
         setLoading(false);
       } catch (error) {
         console.error("Error fetching courses:", error);
+        setLoading(false);
       }
     };
 
@@ -110,12 +177,12 @@ const Course = () => {
     if (Search && subjectName) {
       filter = course.filter(
         (data) =>
-          data.course_name.toLowerCase().includes(Search.toLowerCase()) &&
-          data.Subject?.name === subjectName
+          data.courseName.toLowerCase().includes(Search.toLowerCase()) &&
+          data.Subject?.name === subjectName,
       );
     } else if (Search) {
       filter = course.filter((data) =>
-        data.course_name.toLowerCase().includes(Search.toLowerCase())
+        data.courseName.toLowerCase().includes(Search.toLowerCase()),
       );
     } else if (subjectName) {
       filter = course.filter((data) => data.Subject?.name === subjectName);
@@ -183,18 +250,16 @@ const Course = () => {
             ? "bg-white border-gray-200"
             : "bg-gray-800 border-gray-700"
         }`}
-        onClick={() => handlenextPage(course.course_name)}
+        onClick={() => handlenextPage(course.courseName)}
       >
         {/* Full Image Section */}
         <div className="h-56 w-full overflow-hidden bg-gray-100">
           <img
-            src={course.Image?.image_url}
-            alt={course.course_name}
+            src={getImageSrc(course)}
+            alt={course.courseName}
             className="h-56 w-full object-cover hover:scale-110 transition-transform duration-500"
-            onError={(e) => {
-              e.target.src =
-                "https://via.placeholder.com/400x300/f5f5f5/666666?text=Course+Image";
-            }}
+            onError={() => handleImageError(course.idCourse)}
+            loading="lazy"
           />
         </div>
 
@@ -205,7 +270,7 @@ const Course = () => {
               theme === "light" ? "text-gray-800" : "text-white"
             }`}
           >
-            {course.course_name}
+            {course.courseName}
           </h3>
 
           {/* Rating Section */}
@@ -367,7 +432,7 @@ const Course = () => {
               >
                 <option value="">All Subjects</option>
                 {Subject.map((subject) => (
-                  <option key={subject.idSubjects} value={subject.name}>
+                  <option key={subject.idSubject} value={subject.name}>
                     {subject.name}
                   </option>
                 ))}
@@ -466,7 +531,7 @@ const Course = () => {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                       {FilterData.map((course) => (
-                        <CourseCard key={course.idCourses} course={course} />
+                        <CourseCard key={course.idCourse} course={course} />
                       ))}
                     </div>
                   </div>
@@ -477,7 +542,7 @@ const Course = () => {
               <div className="space-y-16">
                 {Subject.map((subject) => {
                   const subjectCourses = course.filter(
-                    (d) => d.Subject?.name === subject?.name
+                    (d) => d.Subject?.name === subject?.name,
                   );
 
                   if (subjectCourses.length === 0) return null;
@@ -485,13 +550,13 @@ const Course = () => {
                   const totalPages = getTotalPages(subjectCourses);
                   const currentCourses = getPaginatedCourses(
                     subjectCourses,
-                    subject.name
+                    subject.name,
                   );
                   const currentPageNum = currentPage[subject.name] || 0;
 
                   return (
                     <div
-                      key={subject.idSubjects}
+                      key={subject.idSubject}
                       className={`rounded-3xl shadow-xl p-8 border ${
                         theme === "light"
                           ? "bg-white border-gray-200"
@@ -557,7 +622,7 @@ const Course = () => {
                       {/* Courses Grid */}
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                         {currentCourses.map((course) => (
-                          <CourseCard key={course.idCourses} course={course} />
+                          <CourseCard key={course.idCourse} course={course} />
                         ))}
                       </div>
 
@@ -578,8 +643,8 @@ const Course = () => {
                                   currentPageNum === index
                                     ? "bg-[#c29f05] scale-125"
                                     : theme === "light"
-                                    ? "bg-gray-300 hover:bg-orange-300"
-                                    : "bg-gray-600 hover:bg-orange-300"
+                                      ? "bg-gray-300 hover:bg-orange-300"
+                                      : "bg-gray-600 hover:bg-orange-300"
                                 }`}
                               />
                             ))}

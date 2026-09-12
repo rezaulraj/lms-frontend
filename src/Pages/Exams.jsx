@@ -28,7 +28,7 @@ const Exams = () => {
   const fetchEnrolledCourses = async () => {
     try {
       const response = await axiosInstance.get(
-        `/transaction/getTransactionByUserId?idUsers=${userId}`
+        `/transaction/getTransactionByUserId?idUser=${userId}`
       );
       const enrolledData = response.data;
       setEnrolledCourses(enrolledData);
