@@ -3,7 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Navber, Footer } from "./components";
 
 import Enrollment from "./Pages/CourseDetils";
+import About from "./Pages/About";
 import Contact from "./Pages/Contact";
+import Support from "./Pages/Support";
 import Enroll from "./Pages/Enrol";
 
 import NotFoundPage from "./Pages/NotFoundPage";
@@ -17,6 +19,7 @@ import ForgetPassword from "./components/ForgetPassword";
 import SupportedBrowsers from "./Pages/SupportedBrowsers";
 import Terms from "./Pages/Terms";
 import PrivacyPolicy from "./Pages/PrivacyPolicy";
+import RefundPolicy from "./Pages/RefundPolicy";
 import EnrollCourse from "./Pages/user/MyCourse";
 import AddCourse from "./Pages/user/Addcourse";
 import FaceDetaction from "./components/FaceDetaction";
@@ -127,6 +130,27 @@ function App() {
                   <Navber />
                   <ExamEnrollment />
                   <SupportButton />
+                  <Footer />
+                </div>
+              }
+            />
+            <Route
+              path="/about"
+              element={
+                <div>
+                  <Navber />
+                  <About />
+                  <SupportButton />
+                  <Footer />
+                </div>
+              }
+            />
+            <Route
+              path="/support"
+              element={
+                <div>
+                  <Navber />
+                  <Support />
                   <Footer />
                 </div>
               }
@@ -397,6 +421,16 @@ function App() {
                 <div>
                   <Navber />
                   <PaymentFailed />
+                  <Footer />
+                </div>
+              }
+            />
+            <Route
+              path="/refund-policy"
+              element={
+                <div>
+                  <Navber />
+                  <RefundPolicy />
                   <Footer />
                 </div>
               }

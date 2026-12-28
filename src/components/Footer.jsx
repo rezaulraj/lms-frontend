@@ -7,16 +7,12 @@ import { Link } from "react-router-dom";
 const Footer = () => {
   const footerNavs = [
     {
-      href: "javascript:void()",
+      href: "/about",
       name: "About",
     },
     {
       href: "javascript:void()",
       name: "Blog",
-    },
-    {
-      href: "javascript:void()",
-      name: "",
     },
     {
       href: "javascript:void()",
@@ -28,8 +24,20 @@ const Footer = () => {
     },
 
     {
-      href: "javascript:void()",
-      name: "Suuport",
+      href: "/support",
+      name: "Support",
+    },
+    {
+      href: "/terms",
+      name: "Terms & Conditions",
+    },
+    {
+      href: "/privacy-policy",
+      name: "Privacy Policy",
+    },
+    {
+      href: "/refund-policy",
+      name: "Refund Policy",
     },
   ];
 
@@ -45,10 +53,14 @@ const Footer = () => {
           to make a type specimen book.
         </p>
       </div>
-      <ul className="items-center justify-center mt-8 space-y-5 sm:flex sm:space-x-4 sm:space-y-0">
+      <ul className="items-center justify-center mt-8 space-y-5 sm:flex sm:flex-wrap sm:gap-x-4 sm:gap-y-2 sm:space-y-0">
         {footerNavs.map((item, idx) => (
           <li key={idx} className=" hover:text-gray-200">
-            <a href={item.href}>{item.name}</a>
+            {item.href.startsWith("/") ? (
+              <Link to={item.href}>{item.name}</Link>
+            ) : (
+              <a href={item.href}>{item.name}</a>
+            )}
           </li>
         ))}
       </ul>

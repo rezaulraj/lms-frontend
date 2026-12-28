@@ -9,11 +9,16 @@ import { useTheme } from "../components/ThemeContext";
 import axiosInstance from "../components/axiosInstance";
 import RatingStars from "../components/RatingStars";
 import { IoIosArrowDown } from "react-icons/io";
+import {
+  FaBookReader,
+  FaChartLine,
+  FaClipboardList,
+  FaQuestionCircle,
+} from "react-icons/fa";
 import SupportButton from "../components/SupportButton";
 import DownloadAppBanner from "../components/DownloadAppBanner ";
 import LoadingCard from "../components/LoadingCard";
 import Faqs from "./faq/FaqsCard";
-import BookCard from "./book/BookCard";
 
 const imageStyle = {
   position: "absolute",
@@ -34,6 +39,37 @@ const imageStyle = {
   maxHeight: "100%",
   objectFit: "cover",
 };
+
+const learningTools = [
+  {
+    title: "Exam Center",
+    desc: "Browse the available exams and test what you have learned.",
+    to: "/exam-center",
+    action: "View Exams",
+    Icon: FaClipboardList,
+  },
+  {
+    title: "Quick Quiz",
+    desc: "Answer a short timed quiz and see your result.",
+    to: "/quiz",
+    action: "Start Quiz",
+    Icon: FaQuestionCircle,
+  },
+  {
+    title: "My Courses",
+    desc: "Go back to your enrolled courses and continue your lessons.",
+    to: "/user/my-courses",
+    action: "Continue Learning",
+    Icon: FaBookReader,
+  },
+  {
+    title: "My Dashboard",
+    desc: "See an overview of your learning in one place.",
+    to: "/user/dashboard",
+    action: "Open Dashboard",
+    Icon: FaChartLine,
+  },
+];
 
 const HomePage = () => {
   const { theme } = useTheme();
@@ -349,44 +385,30 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Book Corners */}
-      <section className="border-b-4 border-t-4 border-lmsfontend-text_color mt-8">
-        <span className="text-[40px] text_theme font-bold flex justify-center items-center mt-8 divide-y divide-yellow-300 ">
-          Book <span className="ml-3 text-coching-text_color"> Corners</span>
-        </span>
-        <BookCard />
-        <BookCard />
-      </section>
-
-      {/* Vocab Corners Start*/}
-      <section>
-        <span className="text-[40px] text_theme font-bold flex justify-center items-center mt-8 divide-y divide-yellow-300 ">
-          Vocab <span className="ml-3 text-coching-text_color"> Corners</span>
-        </span>
-        <div className="w-full">
-          <div className="grid grid-cols-1 md:grid-cols-12 items-center bg-lmsfontend-secondary_color p-8 rounded-3xl">
-            <div className="md:col-span-3 space-y-6">
-              <h1 className="text-4xl font-semibold font-serif">
-                Boost Your Vocab Skill With Us
-              </h1>
-              <p className="font-light text-xl">
-                Lorem ipsum dolor sit amet, consectetur adipisicing elit. Ipsum,
-                porro.
-              </p>
-              <Link to={"/vocabulary"}>
-                <button className="bg-black text-white font-bold text-xl mt-4 px-6 py-3">
-                  Try In Here
-                </button>
-              </Link>
-            </div>
-            <div className="md:col-span-9 flex items-start justify-start md:items-center md:justify-center">
-              <img src="/vocab.png" alt="" className="w-[35rem] h-[25rem]" />
-            </div>
-          </div>
+      {/* Learning Corner */}
+      <section className="border-b-4 border-t-4 border-lmsfontend-text_color mt-8 pb-10">
+        <h2 className="text-[40px] text_theme font-bold flex justify-center items-center mt-8">
+          Learning <span className="ml-3 text-coching-text_color">Corner</span>
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8 px-2">
+          {learningTools.map(({ title, desc, to, action, Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="bg-trace-color border footer-border-color rounded-lg shadow-md hover:shadow-lg transition p-6 flex flex-col items-start text-left gap-3"
+            >
+              <span className="bg-lmsfontend-secondary_color text-black rounded-full p-4">
+                <Icon size={24} aria-hidden="true" />
+              </span>
+              <h3 className="text-xl font-semibold">{title}</h3>
+              <p>{desc}</p>
+              <span className="mt-auto font-bold text-coching-text_color">
+                {action}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
-
-      {/* Vocab Corners End */}
 
       {/* Founder Corners */}
       <section

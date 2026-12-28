@@ -8,6 +8,7 @@ import { useAuth } from "./Auth";
 import LogoutModal from "./LogoutModal";
 import { IoIosArrowForward } from "react-icons/io";
 import { IoHomeOutline } from "react-icons/io5";
+import { BiInfoSquare } from "react-icons/bi";
 import { FaRegBookmark } from "react-icons/fa";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 
@@ -217,6 +218,11 @@ const Navber = () => {
                 Blogs
               </Link>
             </li> */}
+            <li>
+              <Link onClick={() => setIsMenuOpen(false)} to={"/about"}>
+                About
+              </Link>
+            </li>
             <li>
               <Link onClick={() => setIsMenuOpen(false)} to={"/contact"}>
                 Contact
@@ -465,16 +471,17 @@ const Navber = () => {
             </div>
             <IoIosArrowForward size={25} />
           </Link>
-          {/* <Link
+          <Link
             className="flex w-full items-center justify-between px-2"
             onClick={() => setIsMenuOpen(false)}
+            to={"/about"}
           >
             <div className="flex items-center gap-2">
               <BiInfoSquare size={19} />
               About
             </div>
             <IoIosArrowForward size={25} />
-          </Link> */}
+          </Link>
           <Link
             className="flex w-full items-center justify-between px-2"
             onClick={() => setIsMenuOpen(false)}
